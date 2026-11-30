@@ -2,7 +2,7 @@
 <html lang="ko" class="app">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>한 줌</title>
+<title>레시피북</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
@@ -36,7 +36,14 @@ mark { background:var(--mark); color:inherit; padding:0 3px; border-radius:2px }
 .phone { width:360px; max-width:100%; height:720px; border:1.5px solid var(--fg); border-radius:28px; overflow:hidden; display:flex; flex-direction:column; background:var(--bg) }
 .screen { flex:1; overflow-y:auto; padding:22px 20px 24px; display:none; zoom:var(--fs,1) } .screen.on { display:block }
 .topbar { display:flex; align-items:center; justify-content:space-between; padding:6px 12px 6px 20px; border-bottom:1px solid var(--line) }
-.topbar b { font-family:var(--display); font-size:17px }
+#brand { border:0; background:none; padding:0; min-height:44px; cursor:pointer; color:var(--fg); font-family:var(--display); font-weight:700; font-size:17px } #brand:focus-visible { outline:2px solid var(--fg); outline-offset:2px }
+/* 진입 화면: 위·아래 막대 없이 이름과 시작 버튼만 */
+.phone.intro .topbar, .phone.intro .tabbar { display:none }
+#sc-intro.on { display:flex } .intro { display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; width:100%; margin:auto 0 }
+.intro .dish { width:calc(200px / var(--fs,1)); height:calc(200px / var(--fs,1)) } .intro .s-title { font-size:40px; margin-top:8px } .intro p { font-size:17px; margin:0 0 28px }
+/* 빈 목록: 첫 레시피를 만들게 이끈다 */
+.empty { text-align:center; padding:28px 0 24px; border-bottom:1px solid var(--line) } .empty .dish { width:120px; height:120px; margin:0 auto 8px }
+.empty p { font-family:var(--display); font-weight:700; font-size:19px; margin:0 0 16px }
 .fs { display:flex; gap:4px } .fs button { width:44px; height:44px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--fg); cursor:pointer; font-family:var(--body); font-weight:600; font-size:14px }
 .fs button:nth-child(2) { font-size:17px } .fs button:nth-child(3) { font-size:21px }
 .fs button[aria-pressed=true] { background:var(--fg); color:#fff; border-color:var(--fg) } .fs button:focus-visible { outline:2px solid var(--fg); outline-offset:2px }
@@ -96,44 +103,47 @@ ol.prog { padding-left:20px; margin:16px 0 } ol.prog li { padding:6px 0; color:v
 
 <main class="wrap">
 <header>
-  <p class="muted">레시피 앱 설계안 · 2026-11-29 · 가칭</p>
-  <h1>한 줌</h1>
+  <p class="muted">레시피 앱 설계안 · 2026-11-30</p>
+  <h1>레시피북</h1>
   <p class="lead" id="tagline"></p>
   <p class="muted">계량스푼 없이 눈대중으로 요리하는 사람이, 자기 요리를 말이나 영상으로 남기면 재료표와 조리 순서로 정리해 주는 모바일 웹앱. 계정 없이 주소만으로 열림.</p>
   <nav class="toc"><a href="#demo">1 화면</a><a href="#features">2 기능</a><a href="#ia">3 구조와 데이터</a><a href="#tone">4 톤앤매너</a><a href="#refs">5 선행 사례</a><a href="#api">6 무료 오픈소스 스택</a><a href="#open">7 확인 필요</a></nav>
 </header>
 
 <h2 id="demo">1 화면</h2>
-<p class="muted">눌러 볼 수 있는 목업. 인분 조절·재료 대체·고치기·차례·글자 크기·단계 체크·설명서는 실제로 동작. 고치기는 글과 양 고치기만 되고(재료 추가·삭제, 단위 변경, 이전 판 되돌리기는 미구현), 말하기와 영상은 AI를 연결하지 않아 정해진 예시 레시피가 나옴(말하기의 받아쓰기는 Chrome·Safari 내장 기능으로 시연).</p>
+<p class="muted">눌러 볼 수 있는 목업. 진입 화면·인분 조절·재료 대체·고치기·목록·글자 크기·단계 체크·설명서는 실제로 동작. 고치기는 글과 양 고치기만 되고(재료 추가·삭제, 단위 변경, 이전 판 되돌리기는 미구현), 말하기와 영상은 AI를 연결하지 않아 정해진 예시 내용으로 새 레시피가 만들어짐(말하기의 받아쓰기는 Chrome·Safari 내장 기능으로 시연).</p>
 <div class="demo">
   <div class="phone">
-    <div class="topbar"><b>한 줌</b><button class="btn ghost sm" id="help" style="margin-left:auto;margin-right:8px">설명서</button><div class="fs" role="group" aria-label="글자 크기">
+    <div class="topbar"><button id="brand" aria-label="레시피북 첫 화면">레시피북</button><button class="btn ghost sm" id="help" style="margin-left:auto;margin-right:8px">설명서</button><div class="fs" role="group" aria-label="글자 크기">
       <button data-fs="1" aria-pressed="true" aria-label="글자 보통">가</button><button data-fs="1.2" aria-pressed="false" aria-label="글자 크게">가</button><button data-fs="1.4" aria-pressed="false" aria-label="글자 아주 크게">가</button></div></div>
-    <section class="screen on" id="sc-toc"></section>
+    <section class="screen" id="sc-intro"></section>
+    <section class="screen" id="sc-toc"></section>
     <section class="screen" id="sc-recipe"></section>
     <section class="screen" id="sc-make"></section>
     <section class="screen" id="sc-sub"></section>
     <section class="screen" id="sc-help"></section>
     <div class="tabbar" role="tablist">
-      <button role="tab" data-go="toc" aria-selected="true">레시피</button>
       <button role="tab" data-go="make" aria-selected="false">만들기</button>
+      <button role="tab" data-go="toc" aria-selected="false">레시피</button>
       <button role="tab" data-go="sub" aria-selected="false">대체 재료</button>
     </div>
   </div>
   <div>
     <h3 style="margin-top:0">화면 규칙</h3>
     <table>
-      <tr><td>레시피(차례)</td><td>책의 차례처럼 대분류 아래 요리 그림·이름·조리 시간 한 줄씩. 사진 격자 없음. 검색은 이름·재료 모두</td></tr>
+      <tr><td>진입 화면</td><td>앱을 열면 이름, 한 줄 소개, '시작하기'와 '설명서 보기'만. '시작하기'를 누르면 만들기 화면으로. 위의 '레시피북'을 누르면 다시 나옴</td></tr>
+      <tr><td>레시피(목록)</td><td>'내 레시피'와 '예시' 두 묶음. 요리 그림·이름·조리 시간 한 줄씩. 사진 격자 없음. 검색은 이름·재료 모두</td></tr>
+      <tr><td>빈 목록</td><td>내 레시피가 없으면 빈 그릇 그림, "첫 레시피를 추가해 주세요", '레시피 만들기' 버튼. 하나라도 만들면 사라짐. 예시 레시피는 1개만 둠</td></tr>
       <tr><td>레시피 본문</td><td>제목 → 인분·시간 → 재료(묶음별) → 조리 순서. <mark>노랑</mark>은 양에만. 영상에서 추정한 양은 점선 밑줄과 '약'</td></tr>
       <tr><td>인분 조절</td><td>재료 제목 옆 − / +. 바꾸면 모든 양이 즉시 바뀜. 기준 인분의 2배 이상이면 양념 안내 한 줄</td></tr>
       <tr><td>대체 재료</td><td>재료 줄을 누르면 그 줄 바로 아래에 후보가 펼쳐짐. 고르면 양·넣는 때까지 바뀌고 이름 아래 '원래: ○○' 표시</td></tr>
       <tr><td>고치기</td><td>본문 위 '고치기'를 누르면 같은 화면에서 이름·양·순서를 바로 고침. 별도 편집 화면 없음</td></tr>
-      <tr><td>만들기</td><td>말하기(직접 쓰기 포함)와 영상 두 가지 입구. 말하기 결과는 '고치기' 상태로, 영상 결과는 추정 표시가 보이는 본문으로 도착</td></tr>
+      <tr><td>만들기</td><td>기본 화면(아래 칸의 첫 자리). 말하기(직접 쓰기 포함)와 영상 두 가지 입구. 만든 레시피는 목록의 '내 레시피'에 쌓임. 말하기 결과는 '고치기' 상태로, 영상 결과는 추정 표시가 보이는 본문으로 도착</td></tr>
       <tr><td>설명서</td><td>화면 위 '설명서'를 누르면 쓰는 법 8가지가 번호 순서로 나옴. 어느 화면에서나 열리고, 글자 크기를 따라 커짐</td></tr>
       <tr><td>글자 크기</td><td>화면 위 '가' 세 개(보통 · 크게 1.2배 · 아주 크게 1.4배). 어느 화면에서나 보이고, 고른 크기는 기기에 저장. 기기 자체의 큰 글씨 설정도 따라감</td></tr>
-      <tr><td>요리 그림</td><td>차례와 본문 제목 옆에 요리 그림. 사용자가 올린 사진이 있으면 사진, 없으면 요리 이름에 맞는 그림, 그것도 없으면 빈 그릇</td></tr>
+      <tr><td>요리 그림</td><td>목록과 본문 제목 옆에 요리 그림. 사용자가 올린 사진이 있으면 사진, 없으면 요리 이름에 맞는 그림, 그것도 없으면 빈 그릇</td></tr>
     </table>
-    <p class="muted">아래 탭 세 개(레시피·만들기·대체 재료)가 앱의 대분류. '레시피'도 대분류 하나로 둠.</p>
+    <p class="muted">아래 탭 세 개(만들기·레시피·대체 재료)가 앱의 대분류. '레시피'도 대분류 하나로 둠.</p>
   </div>
 </div>
 
@@ -145,17 +155,19 @@ ol.prog { padding-left:20px; margin:16px 0 } ol.prog li { padding:6px 0; color:v
   <tr><td>③ 영상에서 만들기</td><td>요리 영상 파일 선택 → 진행 4단계 표시 → 레시피 도착(추정 양 표시)</td><td>기기에서 소리와 장면을 분리. 소리 → Whisper. 장면은 2초마다 뽑아 변화 큰 12~24장만 → 비전 모델이 재료·동작·양(숟가락 수, 줌, 바퀴)을 추정 → LLM이 합침</td><td>영상 원본은 서버로 보내지 않음(장면 사진만). 5분 초과 영상은 앞 5분만. 유튜브 링크 내려받기는 범위 밖</td></tr>
   <tr><td>④ 고치기</td><td>'고치기' → 이름·양·단위·순서 수정, 재료 추가·삭제 → '저장'</td><td>기기 저장(IndexedDB). 저장할 때 이전 판 1개 보관(되돌리기)</td><td>양에 글자를 넣으면 '약간'류로 저장</td></tr>
   <tr><td>⑤ 대체 재료</td><td>재료 줄 누름 → 후보 2~3개(양·넣는 때·맛 차이) → 선택</td><td>먼저 앱에 든 대체 표(한식 기본 100쌍)를 찾고, 없으면 LLM에 레시피 전체와 함께 물음</td><td>알레르기 관련 대체는 "성분표 확인" 문구 고정. 후보가 없으면 "빼도 되는지"만 답</td></tr>
-  <tr><td>⑥ 차례로 찾기</td><td>레시피 탭 = 차례. 대분류 → 레시피. 검색·가나다·재료별 보기</td><td>기기 안 색인. 대분류는 저장할 때 LLM이 제안, 사용자가 변경</td><td>레시피 0개일 때는 차례 대신 '만들기'로 가는 버튼 하나</td></tr>
+  <tr><td>⑥ 목록으로 찾기</td><td>레시피 탭 = 목록. 내 레시피 → 예시 순. 검색(이름·재료)</td><td>기기 안 색인. 레시피가 많아지면 분류별 묶음을 추가(분류는 저장할 때 LLM이 제안, 사용자가 변경)</td><td>내 레시피가 0개면 "첫 레시피를 추가해 주세요"와 '레시피 만들기' 버튼</td></tr>
   <tr><td>⑦ 글자 크기</td><td>화면 위 '가' 세 개 중 하나를 누름</td><td>기기 안. 글자·간격·버튼이 같은 비율로 커지고 줄이 다시 나뉨(가로 스크롤 없음)</td><td>아주 크게에서도 양과 단위가 한 줄에 남도록 재료 이름만 줄바꿈</td></tr>
   <tr><td>⑧ 요리 그림</td><td>레시피를 저장하면 이름에 맞는 그림이 자동으로 붙음. 눌러서 다른 그림이나 내 사진으로 변경</td><td>그림 한 장(스프라이트)에 대표 요리를 모아 두고 칸 번호만 저장. 이름 → 그림 연결은 LLM이 정리할 때 함께 고름</td><td>맞는 그림이 없으면 빈 그릇. 틀린 그림을 붙이지 않음</td></tr>
-  <tr><td>⑨ 설명서</td><td>화면 위 '설명서' → 8가지 쓰는 법 → '차례 보기'</td><td>앱에 들어 있는 글. API 없음, 인터넷이 끊겨도 열림</td><td>화면에 적힌 이름과 설명서의 이름을 같게 유지(버튼 이름을 바꾸면 설명서도 함께)</td></tr>
+  <tr><td>⑨ 설명서</td><td>화면 위 '설명서' → 8가지 쓰는 법 → '목록 보기'</td><td>앱에 들어 있는 글. API 없음, 인터넷이 끊겨도 열림</td><td>화면에 적힌 이름과 설명서의 이름을 같게 유지(버튼 이름을 바꾸면 설명서도 함께)</td></tr>
+  <tr><td>⑩ 진입 화면</td><td>앱 열기 → '시작하기' → 만들기 화면</td><td>기기 안. 처음 쓰는 사람에게는 '설명서 보기'를 함께 보여 줌</td><td>글자 크기 설정은 진입 화면에도 적용</td></tr>
 </table></div>
 
 <h2 id="ia">3 구조와 데이터</h2>
-<h3>대분류와 차례</h3>
+<h3>대분류와 목록</h3>
 <div class="flow">
-  <div><b>레시피</b>차례(국·찌개 / 밥·면 / 반찬 / 간식·음료 / 직접 만든 분류) → 레시피 본문(재료 · 조리 순서 · 메모)</div>
-  <div><b>만들기</b>말하기(직접 쓰기 포함) · 영상 → 결과는 레시피 본문으로 도착, 바로 고칠 수 있음</div>
+  <div><b>진입 화면</b>이름 · 한 줄 소개 · 시작하기 → 만들기</div>
+  <div><b>만들기(기본 화면)</b>말하기(직접 쓰기 포함) · 영상 → 결과는 레시피 본문으로 도착, 바로 고칠 수 있음</div>
+  <div><b>레시피</b>목록(내 레시피 / 예시) → 레시피 본문(재료 · 조리 순서 · 메모)</div>
   <div><b>대체 재료</b>재료 이름으로 찾는 대체 표. 본문에서 재료 줄을 눌러도 같은 내용</div>
 </div>
 <h3>레시피 한 개의 틀(JSON)</h3>
@@ -201,7 +213,7 @@ ol.prog { padding-left:20px; margin:16px 0 } ol.prog li { padding:6px 0; color:v
 <p class="muted">글로만 쓰면 놓치기 쉬운 정보를 그림으로 함께 보여 줌. 그림만으로 전달하지 않고 글자를 항상 같이 둠.</p>
 <table>
   <tr><th>요소</th><th>보여 주는 것</th><th>자리</th><th>상태</th></tr>
-  <tr><td>요리 그림</td><td>어떤 요리인지 한눈에</td><td>차례 줄 앞, 본문 제목 옆</td><td><span class="tag ok">목업에 있음</span></td></tr>
+  <tr><td>요리 그림</td><td>어떤 요리인지 한눈에</td><td>진입 화면, 목록 줄 앞, 본문 제목 옆, 빈 목록(빈 그릇)</td><td><span class="tag ok">목업에 있음</span></td></tr>
   <tr><td>시간 띠</td><td>전체 시간에서 단계별로 얼마나 걸리는지, 어디가 기다리는 구간인지</td><td>본문 제목 아래</td><td><span class="tag ok">목업에 있음</span></td></tr>
   <tr><td>불 세기 막대</td><td>약불·중불·센불을 막대 1~3칸으로</td><td>조리 순서 각 단계 아래</td><td><span class="tag ok">목업에 있음</span></td></tr>
   <tr><td>숟가락 점</td><td>큰술·작은술 수를 점으로(반 숟가락은 반만 채움)</td><td>양념 양 왼쪽</td><td><span class="tag ok">목업에 있음</span></td></tr>
@@ -230,7 +242,7 @@ ol.prog { padding-left:20px; margin:16px 0 } ol.prog li { padding:6px 0; color:v
   <div><b>말하기</b>마이크 → Whisper(브라우저, WebGPU) → 글 → LLM → 레시피 JSON</div>
   <div><b>영상</b>파일 → 소리는 Whisper / 장면 12~24장은 Gemma 4 → LLM이 합침 → 레시피 JSON(추정 표시)</div>
   <div><b>대체 재료</b>앱에 든 대체 표 → 없으면 LLM</div>
-  <div><b>인분·고치기·차례</b>전부 기기 안. API 없음</div>
+  <div><b>인분·고치기·목록</b>전부 기기 안. API 없음</div>
 </div>
 <div class="scroll"><table>
   <tr><th>쓰임</th><th>선택</th><th>라이선스·비용</th><th>고른 이유</th><th>상태</th></tr>
@@ -239,7 +251,7 @@ ol.prog { padding-left:20px; margin:16px 0 } ol.prog li { padding:6px 0; color:v
   <tr><td>영상 장면 이해(비전)</td><td>Gemma 4(26B·31B)를 OpenRouter 무료 모델로. 직접 구동 대안: Qwen3-VL</td><td>Apache 2.0 · OpenRouter 무료 분당 20회·하루 50회</td><td>2026-11 기준 무료 목록에 꾸준히 올라 있는 사진 입력 모델. 영상에서 뽑은 장면 사진 12~24장을 한 번에 보내므로 영상 1건 = 호출 1회</td><td><span class="tag chk">무료 목록은 자주 바뀜, 양 추정 정확도 실측 필요</span></td></tr>
   <tr><td>대체 재료 표</td><td>직접 만든 한식 100쌍 + <a href="https://github.com/facebookresearch/gismo">Recipe1MSubs</a>(영문, 약 7만 쌍), <a href="https://foodkg.github.io/subs.html">FoodKG</a></td><td>데이터 라이선스 확인 필요 · 0원</td><td>LLM 답을 표로 먼저 고정해 엉뚱한 대체를 줄임</td><td><span class="tag chk">라이선스·한국어 적용 확인 필요</span></td></tr>
   <tr><td>재료 글 읽기·내보내기</td><td><a href="https://www.npmjs.com/package/parse-ingredient">parse-ingredient</a>(영문 재료 줄), <a href="https://github.com/tmlmt/cooklang-parser">@tmlmt/cooklang-parser</a>(Cooklang 내보내기)</td><td>오픈소스 · 0원</td><td>인분 계산은 직접 구현(한국어 단위), 가져오기·내보내기만 라이브러리</td><td><span class="tag ok">선택</span></td></tr>
-  <tr><td>기본 레시피(선택)</td><td><a href="https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01">식품안전나라 조리식품 레시피 DB</a></td><td>공공 API · 호출 제한 1,000회 표기</td><td>빈 차례를 채울 한식 예시</td><td><span class="tag chk">키 발급 절차·한도 단위 확인 필요</span></td></tr>
+  <tr><td>기본 레시피(선택)</td><td><a href="https://www.foodsafetykorea.go.kr/api/openApiInfo.do?svc_no=COOKRCP01">식품안전나라 조리식품 레시피 DB</a></td><td>공공 API · 호출 제한 1,000회 표기</td><td>예시 레시피를 늘릴 때 쓸 한식 자료</td><td><span class="tag chk">키 발급 절차·한도 단위 확인 필요</span></td></tr>
   <tr><td>배포·키 보관</td><td>정적 사이트(GitHub Pages 등) + 작은 중계 함수(Cloudflare Workers 등)</td><td>무료 요금제</td><td>API 키를 브라우저에 두면 누구나 볼 수 있어, LLM 호출만 중계 함수를 거침</td><td><span class="tag chk">무료 한도 확인 필요</span></td></tr>
 </table></div>
 <h3>모델 비교와 선정</h3>
@@ -273,10 +285,10 @@ ol.prog { padding-left:20px; margin:16px 0 } ol.prog li { padding:6px 0; color:v
 
 <h2 id="open">7 확인 필요</h2>
 <table>
-  <tr><td>대분류 해석</td><td>"레시피 자체도 대분류"를 '아래 탭의 대분류 중 하나가 레시피(차례)'로 해석함. 다른 뜻이면 3장 구조만 바꾸면 됨</td></tr>
+  <tr><td>대분류 해석</td><td>"레시피 자체도 대분류"를 '아래 탭의 대분류 중 하나가 레시피(목록)'로 해석함. 다른 뜻이면 3장 구조만 바꾸면 됨</td></tr>
   <tr><td>영상 입력 범위</td><td>내 기기의 영상 파일만 받는 것으로 설계. 유튜브·릴스 링크는 내려받기 제약으로 제외</td></tr>
   <tr><td>실측할 것</td><td>한국어 음성 인식 정확도(요리 용어·주방 소음), LLM의 한국어 JSON 안정성, 비전 모델의 양 추정 오차</td></tr>
-  <tr><td>이름</td><td>'한 줌'은 가칭. 상표 검색 안 함</td></tr>
+  <tr><td>이름</td><td>'레시피북'으로 정함(2026-11-30, 이전 가칭 '한 줌'). 상표 검색 안 함</td></tr>
 </table>
 
 <h3>출처</h3>
@@ -308,12 +320,12 @@ ol.prog { padding-left:20px; margin:16px 0 } ol.prog li { padding:6px 0; color:v
 </main>
 
 <script>
-const COPY = {"tagline": "눈대중 요리도 레시피로 정리해요", "voice": "넣은 재료와 만드는 순서를 그대로 말해 주세요.", "video": "영상을 올리면 양을 추정해 적고, 직접 고칠 수 있어요.", "est": "영상에서 추정한 양이니 필요하면 고쳐 주세요.", "sub": "재료를 바꾸면 원래와 맛이 달라질 수 있어요.", "manualIntro": "한 줌 쓰는 법을 차례대로 알려 드려요.", "manual": [["글자 키우기", "맨 위 오른쪽 '가' 세 개 중 원하는 크기를 눌러요. 오른쪽일수록 글자가 크고, 한 번 고르면 다음에도 그 크기예요."], ["레시피 찾기", "맨 아래 '레시피'를 누르고, 차례에서 요리 이름을 눌러요. 위 칸에 요리 이름이나 재료 이름을 쓰면 찾을 수 있어요."], ["인분 바꾸기", "'재료' 옆의 '−'와 '+'를 누르면 인분 수와 재료 양이 함께 바뀌어요. 노란색으로 칠한 숫자가 재료 양이에요."], ["재료 바꾸기", "없는 재료가 있으면 그 재료 줄을 눌러요. 바로 아래에 나오는 재료 중 하나를 누르면 바뀌어요. 다시 그 줄을 누르고 '되돌리기'를 누르면 원래 재료로 돌아와요."], ["레시피 고치기", "'고치기'를 누르고 요리 이름, 재료 이름, 양, 조리 순서를 고쳐요. 다 고치면 '저장'을 눌러요."], ["요리하면서 보기", "조리 순서에서 끝낸 단계를 누르면 줄이 그어지고, 몇 단계를 끝냈는지 위에 숫자로 나와요. 단계마다 불 세기와 걸리는 시간도 적혀 있어요."], ["말로 만들기", "맨 아래 '만들기'에서 노란 동그라미를 누르고 요리한 방법을 말해요. 다 말하면 동그라미를 한 번 더 눌러요. 받아쓴 글이 맞으면 '레시피로 정리하기'를 눌러요."], ["영상으로 만들기", "'만들기' 화면 아래 '영상 고르기'에서 요리 영상을 고르면 레시피로 정리해 줘요. 영상에서 짐작한 양은 숫자 앞에 '약'이 붙고 점선 밑줄이 있어요. '고치기'를 눌러 바로잡아요."]]}
+const COPY = {"tagline": "눈대중 요리도 레시피로 정리해요", "voice": "넣은 재료와 만드는 순서를 그대로 말해 주세요.", "video": "영상을 올리면 양을 추정해 적고, 직접 고칠 수 있어요.", "est": "영상에서 추정한 양이니 필요하면 고쳐 주세요.", "sub": "재료를 바꾸면 원래와 맛이 달라질 수 있어요.", "manualIntro": "레시피북 쓰는 법을 차례대로 알려 드려요.", "manual": [["글자 키우기", "맨 위 오른쪽 '가' 세 개 중 원하는 크기를 눌러요. 오른쪽일수록 글자가 크고, 한 번 고르면 다음에도 그 크기예요."], ["레시피 찾기", "맨 아래 '레시피'를 누르고, 목록에서 요리 이름을 눌러요. 위 칸에 요리 이름이나 재료 이름을 쓰면 찾을 수 있어요."], ["인분 바꾸기", "'재료' 옆의 '−'와 '+'를 누르면 인분 수와 재료 양이 함께 바뀌어요. 노란색으로 칠한 숫자가 재료 양이에요."], ["재료 바꾸기", "없는 재료가 있으면 그 재료 줄을 눌러요. 바로 아래에 나오는 재료 중 하나를 누르면 바뀌어요. 다시 그 줄을 누르고 '되돌리기'를 누르면 원래 재료로 돌아와요."], ["레시피 고치기", "'고치기'를 누르고 요리 이름, 재료 이름, 양, 조리 순서를 고쳐요. 다 고치면 '저장'을 눌러요."], ["요리하면서 보기", "조리 순서에서 끝낸 단계를 누르면 줄이 그어지고, 몇 단계를 끝냈는지 위에 숫자로 나와요. 단계마다 불 세기와 걸리는 시간도 적혀 있어요."], ["말로 만들기", "맨 아래 '만들기'에서 노란 동그라미를 누르고 요리한 방법을 말해요. 다 말하면 동그라미를 한 번 더 눌러요. 받아쓴 글이 맞으면 '레시피로 정리하기'를 눌러요."], ["영상으로 만들기", "'만들기' 화면 아래 '영상 고르기'에서 요리 영상을 고르면 레시피로 정리해 줘요. 영상에서 짐작한 양은 숫자 앞에 '약'이 붙고 점선 밑줄이 있어요. '고치기'를 눌러 바로잡아요."]]}
 document.getElementById("tagline").textContent = COPY.tagline
 const $ = (s, r = document) => r.querySelector(s)
 const esc = (v) => String(v).replace(/[&<>"']/g, (c) => "&#" + c.charCodeAt(0) + ";")
 const store = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } }
-const BASE = { id: "kimchi", title: "돼지고기 김치찌개", category: "국·찌개", servings: 2, minutes: 30, source: "manual", dish_art: 0,
+const BASE = { ex: true, title: "돼지고기 김치찌개", category: "국·찌개", servings: 2, minutes: 30, source: "manual", dish_art: 0,
   groups: [
     { name: "재료", items: [
       { name: "돼지고기 목살", qty: 200, unit: "g" }, { name: "신김치", qty: 300, unit: "g" }, { name: "두부", qty: 0.5, unit: "모" },
@@ -338,9 +350,9 @@ const SUBS = {
   "두부": [["빼기", null, "", "빼도 맛은 그대로예요"]],
   "고춧가루": [["고추장", 1, "큰술", "국물이 걸쭉하고 달아져요"]],
   "대파": [["쪽파", 2, "대", "마지막에 넣어요"]] }
-const OTHERS = [["국·찌개", [["된장찌개", 25], ["소고기 미역국", 40]]], ["밥·면", [["간장 계란밥", 5], ["비빔 막국수", 15]]], ["반찬", [["계란말이", 10], ["어묵 볶음", 10]]]]
-const load = () => { try { const r = JSON.parse(store.get("hanjum-demo2")); return r && r.groups && r.steps ? r : null } catch { return null } }
-let R = load() || structuredClone(BASE), rec = null, vidTimer = 0, servings = R.servings, open = null, edit = false, banner = "", done = new Set()
+// L[0]은 늘 예시, 그 뒤는 사용자가 만든 레시피. R은 지금 열린 레시피
+const load = () => { try { const l = JSON.parse(store.get("recipebook-v1")); return Array.isArray(l) && l[0]?.ex && l.every((r) => r && r.groups && r.steps) ? l : null } catch { return null } }
+let L = load() || [structuredClone(BASE)], R = L[0], rec = null, vidTimer = 0, servings = R.servings, open = null, edit = false, banner = "", done = new Set()
 
 const FR = { 0.125: "⅛", 0.25: "¼", 0.5: "½", 0.75: "¾" }
 // 단위별 반올림: g·ml은 5/10 단위, 나머지는 ¼ 단위 분수
@@ -354,19 +366,27 @@ console.assert(fmt(0.125, "개") === "⅛" && fmt(1.5, "큰술") === "1½" && fm
 function go(name) {
   rec?.stop(); clearInterval(vidTimer)
   for (const s of document.querySelectorAll(".screen")) s.classList.toggle("on", s.id === "sc-" + name)
+  $(".phone").classList.toggle("intro", name === "intro")
   const tab = name === "recipe" ? "toc" : name
   for (const b of document.querySelectorAll(".tabbar button")) b.setAttribute("aria-selected", b.dataset.go === tab)
-  ;({ toc: drawToc, recipe: drawRecipe, make: drawMake, sub: drawSub, help: drawHelp })[name]()
+  ;({ intro: drawIntro, toc: drawToc, recipe: drawRecipe, make: drawMake, sub: drawSub, help: drawHelp })[name]()
+}
+function drawIntro() {
+  $("#sc-intro").innerHTML = `<div class="intro">${dish(BASE.title, 0)}<h3 class="s-title">레시피북</h3><p>${COPY.tagline}</p>
+    <button class="btn" id="start">시작하기</button><button class="btn ghost" id="intro-help">설명서 보기</button></div>`
+  $("#start").onclick = () => go("make"); $("#intro-help").onclick = () => go("help")
 }
 function drawToc() {
-  if (!$("#toc-list")) { $("#sc-toc").innerHTML = '<h3 class="s-title">차례</h3><input class="search" type="search" placeholder="이름이나 재료로 찾기" aria-label="레시피 찾기"><div id="toc-list"></div>'; $("#sc-toc .search").oninput = drawToc }
-  const q = $("#sc-toc .search").value.trim()
-  const all = OTHERS.map(([c, l]) => [c, l.slice()]); all.find(([c]) => c === R.category)?.[1].unshift([R.title, R.minutes, true]) ?? all.unshift([R.category, [[R.title, R.minutes, true]]])
-  const hit = (t, mine) => !q || t.includes(q) || (mine && R.groups.some((g) => g.items.some((i) => i.name.includes(q))))
-  const body = all.map(([c, l]) => { const rows = l.filter(([t, , mine]) => hit(t, mine)); return rows.length ? `<div class="grp">${esc(c)}<span class="muted">${rows.length}</span></div>` +
-    rows.map(([t, m, mine]) => `<button class="toc-row" ${mine ? 'data-open="1"' : "disabled"}>${dish(t, mine ? R.dish_art : undefined)}<span>${esc(t)}</span><i></i><span>${m}분</span></button>`).join("") : "" }).join("")
-  $("#toc-list").innerHTML = `${body || '<p class="note">찾는 레시피가 없어요. 이름이나 재료를 다시 확인해 주세요.</p>'}<p class="note">목업에서는 ${esc(R.title)}만 열려요.</p>`
-  for (const b of document.querySelectorAll("#sc-toc [data-open]")) b.onclick = () => go("recipe")
+  if (!$("#toc-list")) { $("#sc-toc").innerHTML = '<h3 class="s-title">목록</h3><input class="search" type="search" placeholder="이름이나 재료로 찾기" aria-label="레시피 찾기"><div id="toc-list"></div>'; $("#sc-toc .search").oninput = drawToc }
+  const q = $("#sc-toc .search").value.trim(), hit = (r) => !q || r.title.includes(q) || r.groups.some((g) => g.items.some((i) => i.name.includes(q)))
+  const row = (r) => `<button class="toc-row" data-open="${L.indexOf(r)}">${dish(r.title, r.dish_art)}<span>${esc(r.title)}</span><i></i><span>${r.minutes}분</span></button>`
+  const mine = L.slice(1), a = mine.filter(hit), b = hit(L[0]) ? [L[0]] : []
+  const empty = `<div class="empty">${dish("", 7)}<p>첫 레시피를 추가해 주세요</p><button class="btn" id="first">레시피 만들기</button></div>`
+  $("#toc-list").innerHTML = `<div class="grp">내 레시피<span class="muted">${mine.length}</span></div>${mine.length ? a.map(row).join("") : q ? "" : empty}
+    ${b.length ? `<div class="grp">예시<span class="muted">1</span></div>${b.map(row).join("")}` : ""}
+    ${q && !a.length && !b.length ? '<p class="note">찾는 레시피가 없어요. 이름이나 재료를 다시 확인해 주세요.</p>' : ""}`
+  for (const x of document.querySelectorAll("#sc-toc [data-open]")) x.onclick = () => openRecipe(+x.dataset.open)
+  if ($("#first")) $("#first").onclick = () => go("make")
 }
 function drawRecipe() {
   const k = servings / R.servings, prep = Math.max(1, R.minutes - R.steps.reduce((a, x) => a + x.min, 0))
@@ -379,7 +399,7 @@ function drawRecipe() {
       const sheet = open === gi + "," + ii && !edit ? `<div class="sheet">${subs ? subs.map((s, si) => `<button class="row" data-pick="${gi},${ii},${si}"><span>${s[0]}<span class="sub">${s[3]}</span></span><span class="qty">${s[1] == null || (it.orig?.qty ?? it.qty) == null ? s[2] && s[1] == null ? s[2] : "" : fmt((it.orig?.qty ?? it.qty) * s[1] * k, s[2]) + " " + s[2]}</span></button>`).join("") + (it.replaced_from ? `<button class="row" data-pick="${gi},${ii},-1"><span>${esc(it.replaced_from)}(으)로 되돌리기</span></button>` : "") + `<p class="note">${COPY.sub}</p>` : '<p class="note">이 재료는 대신 쓸 재료를 아직 몰라요. 빼고 만들어도 되는지 확인해 주세요.</p>'}</div>` : ""
       return row + sheet
     }).join("")).join("")
-  $("#sc-recipe").innerHTML = `<p style="margin:-8px 0 12px"><button class="btn ghost sm" id="back">차례 보기</button></p>${banner ? `<p class="note" style="padding-top:0">${banner}</p>` : ""}
+  $("#sc-recipe").innerHTML = `<p style="margin:-8px 0 12px"><button class="btn ghost sm" id="back">목록 보기</button></p>${banner ? `<p class="note" style="padding-top:0">${banner}</p>` : ""}
     <div class="head"><div><h3 class="s-title" ${edit ? 'contenteditable="true" data-t="1"' : ""}>${esc(R.title)}</h3>
     <div class="meta" style="margin-bottom:10px">${esc(R.category)} · ${R.minutes}분</div><button class="btn ghost sm" id="ed">${edit ? "저장" : "고치기"}</button></div>${dish(R.title, R.dish_art)}</div>
     <div class="timebar" style="margin-top:16px" role="img" aria-label="전체 ${R.minutes}분: 준비 ${prep}분, ${R.steps.map((x, i) => `${i + 1}단계 ${x.min}분`).join(", ")}"><i style="flex:${prep}"></i>${R.steps.map((x) => `<i style="flex:${x.min}"></i>`).join("")}</div>
@@ -390,7 +410,7 @@ function drawRecipe() {
     <div class="grp" style="margin-top:14px">조리 순서<span class="muted">${done.size}/${R.steps.length} 끝냄</span></div>
     <ol class="steps">${R.steps.map((s, i) => `<li ${edit ? "" : `role="button" tabindex="0" aria-pressed="${done.has(i)}" data-done="${i}" class="${done.has(i) ? "done" : ""}"`}><span ${edit ? `contenteditable="true" data-st="${i}"` : ""}>${esc(s.t)}</span>
       <span class="step-meta"><span class="heat" aria-hidden="true">${[1, 2, 3].map((h) => `<i class="${h <= s.heat ? "on" : ""}"></i>`).join("")}</span>${HEAT[s.heat]} · ${s.min}분</span></li>`).join("")}</ol>
-    ${edit ? '<p style="margin-top:14px"><button class="btn ghost" id="reset">처음 예시로 되돌리기</button></p>' : '<p class="note">재료를 누르면 대신 쓸 재료가 나와요. 끝낸 단계는 눌러서 표시해요.</p>'}`
+    ${edit ? `<p style="margin-top:14px"><button class="btn ghost" id="${R.ex ? "reset" : "del"}">${R.ex ? "처음 예시로 되돌리기" : "이 레시피 지우기"}</button></p>` : '<p class="note">재료를 누르면 대신 쓸 재료가 나와요. 끝낸 단계는 눌러서 표시해요.</p>'}`
   const sc = $("#sc-recipe"), redraw = (sel) => { const y = sc.scrollTop; drawRecipe(); sc.scrollTop = y; sc.querySelector(sel)?.focus({ preventScroll: true }) }
   $("#back").onclick = () => go("toc")
   for (const b of sc.querySelectorAll("[data-s]")) b.onclick = () => { servings = Math.min(12, Math.max(1, servings + +b.dataset.s)); redraw(`[data-s="${b.dataset.s}"]`) }
@@ -411,9 +431,17 @@ function drawRecipe() {
       for (const e of sc.querySelectorAll("[data-st]")) { const v = e.textContent.trim(); if (v) R.steps[e.dataset.st].t = v }
       save() }
     edit = !edit; open = null; drawRecipe() }
-  if ($("#reset")) $("#reset").onclick = () => { done.clear(); R = structuredClone(BASE); servings = R.servings; banner = ""; edit = false; save(); drawRecipe() }
+  if ($("#reset")) $("#reset").onclick = () => { done.clear(); R = L[0] = structuredClone(BASE); servings = R.servings; banner = ""; edit = false; save(); drawRecipe() }
+  if ($("#del")) $("#del").onclick = () => { L.splice(L.indexOf(R), 1); R = L[0]; edit = false; save(); go("toc") }
 }
-const save = () => store.set("hanjum-demo2", JSON.stringify(R))
+const save = () => store.set("recipebook-v1", JSON.stringify(L))
+function openRecipe(i) { R = L[i]; servings = R.servings; done.clear(); open = null; edit = false; banner = ""; go("recipe") }
+// 목업: 무엇을 말하거나 올려도 예시 내용으로 새 레시피를 만든다
+function addRecipe(source, estimated) {
+  R = Object.assign(structuredClone(BASE), { ex: false, source, title: `새 레시피 ${L.length}`, dish_art: 7 })
+  if (estimated) for (const g of R.groups) for (const it of g.items) if (it.qty != null) it.estimated = true
+  L.push(R); save(); done.clear(); open = null; servings = R.servings
+}
 function drawMake() {
   $("#sc-make").innerHTML = `<h3 class="s-title">만들기</h3>
     <button class="mic" id="mic" aria-pressed="false" aria-label="말하기 시작"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1c1b19" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -435,16 +463,15 @@ function drawMake() {
     try { rec.start(); mic.setAttribute("aria-pressed", "true") } catch { rec = null }
   }
   $("#tidy").onclick = () => { if (!heard.value.trim()) { $("#mic-hint").textContent = "먼저 요리를 말하거나 써 주세요."; return }
-    banner = "목업이라 말한 내용과 상관없이 예시 레시피가 나와요."; done.clear(); R = structuredClone(BASE); servings = R.servings; edit = true; go("recipe") }
+    banner = "목업이라 말한 내용과 상관없이 예시 레시피가 나와요."; addRecipe("voice"); edit = true; go("recipe") }
   $("#vid").onchange = (e) => { if (!e.target.files[0]) return; const li = [...document.querySelectorAll("#prog li")]; $("#prog").hidden = false; let i = 0; clearInterval(vidTimer); for (const x of li) x.classList.remove("done")
     vidTimer = setInterval(() => { li[i++].classList.add("done"); if (i === li.length) { clearInterval(vidTimer)
-      R = structuredClone(BASE); for (const g of R.groups) for (const it of g.items) if (it.qty != null) it.estimated = true
-      done.clear(); servings = R.servings; banner = "목업이라 영상과 상관없이 예시 레시피가 나와요. 양은 추정으로 표시했어요."; edit = false; go("recipe") } }, 600) }
+      addRecipe("video", true); banner = "목업이라 영상과 상관없이 예시 레시피가 나와요. 양은 추정으로 표시했어요."; edit = false; go("recipe") } }, 600) }
 }
 function drawHelp() {
   $("#sc-help").innerHTML = `<h3 class="s-title">설명서</h3><p class="meta">${COPY.manualIntro}</p>
     <ol class="steps help">${COPY.manual.map(([t, b]) => `<li><b>${t}</b>${b}</li>`).join("")}</ol>
-    <p style="margin-top:16px"><button class="btn" id="help-done">차례 보기</button></p>`
+    <p style="margin-top:16px"><button class="btn" id="help-done">목록 보기</button></p>`
   $("#help-done").onclick = () => go("toc")
 }
 function drawSub() {
@@ -453,11 +480,11 @@ function drawSub() {
   $("#sub-list").innerHTML = rows.map(([k, v]) => `<div class="grp">${k}</div>` + v.map((s) => `<div class="row" style="cursor:default"><span>${s[0]}<span class="sub">${s[3]}</span></span></div>`).join("")).join("") || '<p class="note">이 재료는 아직 표에 없어요. 레시피에서 재료를 누르면 그 요리에 맞춰 찾아 드려요.</p>'
 }
 for (const b of document.querySelectorAll(".tabbar button")) b.onclick = () => go(b.dataset.go)
-$("#help").onclick = () => go("help")
+$("#help").onclick = () => go("help"); $("#brand").onclick = () => go("intro")
 // 글자 크기: 고른 배율을 기억한다
 function setFs(v) { $(".phone").style.setProperty("--fs", v); store.set("hanjum-fs", v); for (const b of document.querySelectorAll(".fs button")) b.setAttribute("aria-pressed", b.dataset.fs === String(v)) }
 for (const b of document.querySelectorAll(".fs button")) b.onclick = () => setFs(b.dataset.fs)
 setFs(["1", "1.2", "1.4"].includes(store.get("hanjum-fs")) ? store.get("hanjum-fs") : "1")
-go("toc")
+go("intro")
 </script>
 </html>
